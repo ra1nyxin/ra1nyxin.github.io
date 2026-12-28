@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="小雨的小站：一些项目、文字和链接。"><title>Disk Notes ☆ Rainy's little site</title><link rel="icon" href="favicon32x.png" sizes="32x32"><link rel="stylesheet" href="style.css"></head>
+<body><div class="site"><header class="header"><div class="banner"><h1>「 Rainy's little site 」</h1><p>☆ a little place on the internet ☆</p></div><div class="ticker"><span class="ticker-text">welcome in &nbsp; ☆ &nbsp; make yourself at home &nbsp; ☆ &nbsp; thanks for visiting!</span></div></header>
+<div class="layout"><aside><div class="box"><h2 class="box-title">☆ Navigation ☆</h2><nav aria-label="Main navigation"><ul class="nav"><li><a href="index.html">☆ Home</a></li><li><a href="projects.html">☆ Projects</a></li><li><a href="packet-notes.html">☆ Packet Notes</a></li><li><a href="disk-notes.html" aria-current="page">☆ Disk Notes</a></li><li><a href="journal.html">☆ Journal</a></li><li><a href="links.html">☆ Links</a></li></ul></nav></div><div class="box side-extra"><h2 class="box-title">☆ Little notes ☆</h2><p class="tiny">a small corner of the web<br>made with care ♡</p><div class="stamp">☆ RAINY'S SITE ☆<br>est. on the web</div><p class="tiny">you are always welcome!</p></div></aside><main class="content"><h2>「 Disk Notes ☆ 」</h2>
+<p>磁盘、分区、备份与虚拟内存的操作备忘。示例中的磁盘号、设备名、容量、卷标和路径都是占位值，先根据实际机器替换。涉及分区和文件系统的操作前，先准备可恢复的备份，并确认目标盘与目标分区。</p>
+<p>☆ <a href="#windows">Windows</a>　☆ <a href="#linux">Linux</a>　☆ <a href="#macos">macOS</a></p>
+<h2 id="windows" class="section-title">☆ Windows ☆</h2>
+<section class="packet-entry"><h3>☆ 查看磁盘与分区</h3><p>右键开始菜单 →「磁盘管理」，对照磁盘容量、分区大小和盘符确认目标。也可以在 PowerShell 中查看：</p><pre><code>Get-Disk | Format-Table Number,FriendlyName,Size,PartitionStyle
+Get-Partition | Format-Table DiskNumber,PartitionNumber,DriveLetter,Size,Type
+Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,SizeRemaining,Size</code></pre><p>磁盘号与盘符可能变化；系统盘通常还有 EFI 和恢复分区，不要把它们当作空闲空间。</p></section>
+<section class="packet-entry"><h3>☆ 扩大 C 盘或其他卷</h3><ol><li>如果是虚拟机，先在虚拟化平台扩大虚拟磁盘，再在「磁盘管理」的「操作」菜单中重新扫描磁盘。</li><li>找到目标卷，确认其右侧紧邻未分配空间。右键该卷 →「扩展卷」→ 输入要增加的容量 → 完成。</li><li>扩展选项不可用时，检查未分配空间是否紧邻目标卷、是否存在恢复分区，以及该文件系统是否受支持。Windows 自带工具通常不能移动分区；不要为了扩容直接删除恢复分区。</li></ol><p>完成后在资源管理器或 <code>Get-Volume</code> 中确认新容量。扩虚拟磁盘只改变磁盘大小，仍需扩展卷。</p></section>
+<section class="packet-entry"><h3>☆ 从现有卷分出新盘符</h3><ol><li>在「磁盘管理」右键要缩小的卷 →「压缩卷」，输入压缩量并确认。</li><li>右键产生的未分配空间 →「新建简单卷」，指定大小、盘符和文件系统。新卷会被格式化；选好正确的未分配区域。</li><li>在资源管理器中确认新盘符。可压缩量可能受不可移动文件影响，不能仅凭剩余空间推算。</li></ol><p>如果启用了 BitLocker，先保存恢复密钥，并按设备管理策略处理加密保护；不要删除系统和恢复分区。</p></section>
+<section class="packet-entry"><h3>☆ 备份文件与系统</h3><p>文件备份可用「设置」中的 Windows 备份或「文件历史记录」，系统映像可在控制面板的「备份和还原（Windows 7）」中创建。选择另一块磁盘作为目标，完成后实际检查备份文件或恢复介质；系统映像适合整机恢复，文件历史记录适合找回文件版本。不同 Windows 版本的入口略有差异。</p></section>
+<section class="packet-entry"><h3>☆ 调整分页文件</h3><ol><li>搜索「查看高级系统设置」→「高级」→「性能」的「设置」→「高级」→「虚拟内存」的「更改」。</li><li>通常保持「自动管理所有驱动器的分页文件大小」。若需要固定值，取消自动管理，选中目标卷，选择「自定义大小」，填写初始与最大值（单位 MB），点击「设置」再确认。</li><li>按提示重启，然后回到同一页面检查。目标卷需留有足够空间；分页文件大小还可能影响内存转储，按实际需求设置。</li></ol></section>
+<h2 id="linux" class="section-title">☆ Linux ☆</h2>
+<section class="packet-entry"><h3>☆ 先确认层级与文件系统</h3><pre><code>lsblk -o NAME,SIZE,FSTYPE,FSVER,MOUNTPOINTS
+findmnt -T /
+df -hT
+sudo pvs
+sudo vgs
+sudo lvs</code></pre><p><code>lsblk</code> 展示块设备、分区、文件系统和挂载点；<code>findmnt -T /</code> 查根目录所在文件系统；<code>df -hT</code> 查看挂载后的容量和类型；后三条查看 LVM 的物理卷、卷组、逻辑卷（需要安装 LVM 工具）。扩容顺序通常是磁盘 → 分区 → LVM（如有）→ 文件系统；若还有加密层或 RAID，须按实际层级处理。</p></section>
+<section class="packet-entry"><h3>☆ 扩容普通分区上的 ext4 或 XFS</h3><p>例子假设虚拟磁盘已在平台扩容，<code>/dev/sda1</code> 是磁盘末尾的目标分区，其后有连续未分配空间，且没有 LVM、加密或 RAID 层。<code>growpart</code> 通常由 <code>cloud-guest-utils</code> 或 <code>cloud-utils-growpart</code> 包提供；安装包名随发行版变化。</p><pre><code>lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+sudo growpart /dev/sda 1
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS</code></pre><p><code>growpart</code> 的两个参数分别是整盘和分区号；NVMe 示例则是 <code>sudo growpart /dev/nvme0n1 1</code>。确认分区大小已变化后，按实际文件系统二选一：</p><pre><code># ext4：参数是文件系统所在的分区
+sudo resize2fs /dev/sda1
+
+# XFS：参数是已挂载的文件系统的挂载点
+sudo xfs_growfs /mnt/data
+
+df -hT</code></pre><p>根文件系统是 XFS 时挂载点可能为 <code>/</code>。若内核仍显示旧分区大小，先排查设备是否繁忙及系统提示，必要时在维护窗口重启后再扩文件系统。XFS 不支持用 <code>xfs_growfs</code> 缩容。</p></section>
+<section class="packet-entry"><h3>☆ 扩容 LVM 逻辑卷</h3><p>假设 LVM 的 PV 是已扩大的 <code>/dev/sda3</code>，卷组中要扩容的 LV 是 <code>/dev/vg0/data</code>；先用 <code>pvs</code>、<code>vgs</code>、<code>lvs</code> 核对真实路径和空间。如果 PV 所在分区本身还没扩大，先按实际布局扩大该分区。</p><pre><code>sudo pvresize /dev/sda3
+sudo vgs
+sudo lvextend -l +100%FREE -r /dev/vg0/data
+df -hT</code></pre><p><code>pvresize</code> 让 PV 使用已扩大的底层设备；<code>-l +100%FREE</code> 把卷组当前全部剩余空间分给该 LV；<code>-r</code> 同时调用相应工具扩展文件系统。若卷组的空闲空间要留给其他卷，请改用所需大小，例如 <code>-L +20G</code>，并确认文件系统及工具支持自动扩容。</p></section>
+<section class="packet-entry"><h3>☆ 新磁盘分区、格式化与持久挂载</h3><p>以下以全新空盘 <code>/dev/sdb</code> 为例；创建分区表和格式化会破坏目标盘上原有数据。先用 <code>lsblk</code> 确认它不是系统盘或已有数据盘。</p><pre><code>sudo fdisk /dev/sdb
+# 在 fdisk 中依次使用 g 新建 GPT、n 新建分区、w 写入
+sudo mkfs.ext4 -L data /dev/sdb1
+sudo mkdir -p /mnt/data
+sudo blkid /dev/sdb1
+sudo mount /dev/sdb1 /mnt/data
+df -hT /mnt/data</code></pre><p>确认 UUID 后，在 <code>/etc/fstab</code> 添加一行（用实际 UUID 替换）：</p><pre><code>UUID=实际UUID  /mnt/data  ext4  defaults,nofail  0  2</code></pre><p>保存后先执行 <code>sudo findmnt --verify --verbose</code> 检查配置；维护窗口中卸载测试卷后执行 <code>sudo mount -a</code> 并确认挂载。不要卸载正在使用的文件系统；<code>nofail</code> 表示该盘缺失时不阻塞启动。</p></section>
+<section class="packet-entry"><h3>☆ 文件备份与恢复</h3><p>下面用 rsync 备份目录，目标应为已挂载的另一块磁盘。路径末尾斜杠表示复制目录内容；示例不使用 <code>--delete</code>，源端删除的文件不会自动从备份移除。</p><pre><code>sudo rsync -aHAX --numeric-ids --info=progress2 /home/ /mnt/backup/home/
+# 恢复到单独目录，先核对结果
+sudo rsync -aHAX --numeric-ids --info=progress2 /mnt/backup/home/ /mnt/restore-test/</code></pre><p><code>-a</code> 归档模式；<code>-H</code> 保留硬链接；<code>-A</code> 和 <code>-X</code> 保留 ACL 与扩展属性；<code>--numeric-ids</code> 使用数字用户和组 ID；<code>--info=progress2</code> 显示总体进度。目标文件系统必须支持相应属性；运行前确认目标已挂载，备份后抽查恢复结果。正在变化的数据库应先使用其一致性备份机制。</p></section>
+<section class="packet-entry"><h3>☆ 增加 Linux swap 文件</h3><p>以下适用于支持普通 swap 文件的文件系统，例如常规 ext4；Btrfs、加密和休眠场景有额外要求。先用 <code>swapon --show</code>、<code>free -h</code> 和 <code>df -h /</code> 检查已有 swap 与空间。以下创建 4 GiB 示例，确保 <code>/swapfile</code> 不存在且空间充足：</p><pre><code>sudo dd if=/dev/zero of=/swapfile bs=1M count=4096 status=progress
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+swapon --show
+free -h</code></pre><p>确认启用成功后，在 <code>/etc/fstab</code> 添加 <code>/swapfile none swap sw 0 0</code> 以便开机启用。<code>dd</code> 写入指定大小，<code>chmod 600</code> 限制访问，<code>mkswap</code> 初始化，<code>swapon</code> 启用。调整现有 swap 前需评估空闲内存；不要直接覆盖已启用的 swap 文件。</p></section>
+<h2 id="macos" class="section-title">☆ macOS ☆</h2>
+<section class="packet-entry"><h3>☆ 查看、分区与扩容</h3><p>打开「磁盘工具」→「显示」→「显示所有设备」，查看物理磁盘、APFS 容器和卷的层级。也可在终端使用：</p><pre><code>diskutil list
+diskutil apfs list
+df -h</code></pre><p>APFS 容器内多个卷共享容器空闲空间；要新增同一容器中的空间，可选容器后点击「添加 APFS 卷」，按需设置大小选项。需要独立分区时，选物理磁盘 →「分区」，先检查图示与容量再应用。扩容取决于磁盘布局及相邻可用空间；不要删除系统或恢复分区来凑空间。</p></section>
+<section class="packet-entry"><h3>☆ 备份与虚拟内存</h3><p>连接外置磁盘后，在「系统设置」→「通用」→「时间机器」中添加备份磁盘并开始备份；完成后通过时间机器浏览并恢复一个文件，确认备份可用。macOS 自动管理 swap 和虚拟内存，通常无需手动设置固定分页文件；用「活动监视器」的「内存」页观察内存压力与交换使用量，并保留足够的启动磁盘空间。</p></section>
+<p class="back"><a href="index.html">← back to home</a> &nbsp; ☆</p></main></div><footer class="footer">☆ Rainy's little site ☆ &nbsp; · &nbsp; made for wandering</footer></div></body></html>
