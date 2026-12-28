@@ -9,3 +9,6 @@
 .packet-entry p{font-size:13px}.packet-entry code,.content p code{overflow-wrap:anywhere}
 
 .asm-table-wrap{overflow-x:auto;margin:10px 0 16px}.asm-table-wrap table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.55}.asm-table-wrap th,.asm-table-wrap td{border:1px solid #dce5ef;padding:6px 8px;text-align:left;vertical-align:top}.asm-table-wrap th{background:#eaf2fc;color:#6686b0;white-space:nowrap}.asm-table-wrap tr:nth-child(even){background:#faf9fd}
+
+.welcome-gif{display:block;flex:none;width:128px;max-width:100%;height:auto}
+@media(max-width:600px){.welcome{flex-wrap:wrap}.welcome .intro{min-width:0}.welcome-gif{margin-left:auto;width:110px}}
