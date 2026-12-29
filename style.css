@@ -14,3 +14,29 @@
 @media(max-width:600px){.welcome{flex-wrap:wrap}.welcome .intro{min-width:0}.welcome-gif{margin-left:auto;width:110px}}
 
 .side-gif{display:block;width:72px;max-width:100%;height:auto;margin:6px auto 2px}
+
+.theme-toggle{display:block;margin:8px 8px 1px;padding:3px 5px;border:1px solid #e6d4e4;background:#fff8fc;color:#a66a94;font:12px Georgia,serif;cursor:pointer}
+.theme-toggle[hidden]{display:none}
+.theme-toggle:hover{background:#f9edf8}.theme-toggle:focus-visible{outline:2px dotted #8c679b;outline-offset:3px}
+html.night{background:#171e2e;color-scheme:dark}
+.night body{color:#deddeb;background-color:#202a3c;background-image:linear-gradient(90deg,rgba(255,255,255,.025) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.025) 50%,transparent 50%)}
+.night a{color:#edaed4}.night a:hover{color:#c3d9fa;background:#40354e}
+.night .header{border-color:#77849a;background:#35475f}
+.night .banner{background:linear-gradient(90deg,rgba(36,47,65,.98),rgba(42,56,76,.87) 55%,transparent),repeating-linear-gradient(45deg,#344a63 0 10px,#2c3b50 10px 20px)}
+.night .banner:after{color:#cad8ec;text-shadow:2px 2px #52657e}
+.night .banner h1{color:#bdd4f1}.night .banner p{color:#b4c4db}
+.night .ticker{background:#293547;border-color:#77849a;color:#d7b9d4}
+.night .box,.night .content{background:#293547;border-color:#77849a;outline-color:#596d88}
+.night .box-title,.night .section-title,.night .asm-table-wrap th{background:#354860;color:#d0e0f5}
+.night .content h2,.night .content h3{color:#c0d6f3}
+.night .nav li,.night .repo,.night .packet-entry{border-color:#627088}
+.night .nav a[aria-current=page]{color:#c1daf8}
+.night .tiny,.night .label,.night .footer,.night .placeholder{color:#c2bfd1}
+.night .stamp,.night .note{background:#343348;border-color:#71566e;color:#e4c4df}
+.night .sparkle{background:#35465b;border-color:#637c9c;color:#eab5d6}
+.night .rule{border-color:#7a627b}
+.night .packet-entry pre{background:#202b3b;border-color:#526982;color:#e0e8f5}
+.night .asm-table-wrap th,.night .asm-table-wrap td{border-color:#60738a}
+.night .asm-table-wrap tr:nth-child(even){background:#303d50}
+.night .theme-toggle{background:#343348;border-color:#71566e;color:#efc5e0}
+.night .theme-toggle:hover{background:#473c55}
