@@ -12,3 +12,5 @@
 
 .welcome-gif{display:block;flex:none;width:128px;max-width:100%;height:auto}
 @media(max-width:600px){.welcome{flex-wrap:wrap}.welcome .intro{min-width:0}.welcome-gif{margin-left:auto;width:110px}}
+
+.side-gif{display:block;width:72px;max-width:100%;height:auto;margin:6px auto 2px}
