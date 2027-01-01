@@ -72,3 +72,8 @@ html.night{background:#171e2e;color-scheme:dark}
 .night .draw-panel-title{background:#354860;color:#d0e0f5}
 .night .draw-panel p{color:#c2bfd1}
 .night .draw-toggle,.night .draw-settings,.night .draw-close{background:#343348;border-color:#71566e;color:#efc5e0}
+
+.draw-panel select{min-width:0;flex:1}
+.draw-undo{border:1px solid #e6d4e4;background:#fff8fc;color:#a66a94;padding:3px 8px;cursor:pointer}
+.draw-undo:disabled{opacity:.5;cursor:default}
+.night .draw-undo{background:#343348;border-color:#71566e;color:#efc5e0}
