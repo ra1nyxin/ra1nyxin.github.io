@@ -291,7 +291,7 @@
       toolbar.appendChild(button);
       button.classList.add('drawing');
       button.setAttribute('aria-pressed', 'true');
-      button.textContent = '🚪';
+      button.innerHTML = '<svg class="draw-exit-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21h14M7 21V4l10-2v19M7 4l10 2M13.5 12h.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       button.setAttribute('aria-label', '退出画笔');
       button.title = '退出画笔';
       resize();

@@ -88,3 +88,5 @@ html.night{background:#171e2e;color-scheme:dark}
 @media(max-width:600px){.draw-toolbar{left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}}
 
 .draw-toolbar .draw-toggle.drawing{background:transparent;box-shadow:none}
+
+.draw-exit-icon{width:1em;height:1em;vertical-align:-0.12em}
