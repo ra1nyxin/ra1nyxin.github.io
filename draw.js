@@ -27,7 +27,7 @@
   var settings = document.createElement('button');
   settings.type = 'button';
   settings.className = 'draw-settings';
-  settings.textContent = '⚙';
+  settings.textContent = '✎';
   settings.title = '画笔设置';
   settings.setAttribute('aria-label', '画笔设置');
   settings.hidden = true;
@@ -282,6 +282,7 @@
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       button.classList.remove('drawing');
       button.setAttribute('aria-pressed', 'false');
+      button.textContent = '✎';
       button.setAttribute('aria-label', '开启画笔');
       button.title = '开启画笔';
     } else {
@@ -290,6 +291,7 @@
       toolbar.appendChild(button);
       button.classList.add('drawing');
       button.setAttribute('aria-pressed', 'true');
+      button.textContent = '🚪';
       button.setAttribute('aria-label', '退出画笔');
       button.title = '退出画笔';
       resize();
