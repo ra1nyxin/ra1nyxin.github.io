@@ -42,3 +42,13 @@ html.night{background:#171e2e;color-scheme:dark}
 .night .theme-toggle:hover{background:#473c55}
 
 .latest-update{font-size:12px;color:#8c8ba0}.night .latest-update{color:#c2bfd1}
+
+/* Site Log timeline */
+.site-timeline{margin:20px 0 8px;padding-left:25px}
+.timeline-entry{position:relative;padding:0 0 20px 14px;border-left:1px dashed #d4a9c5}
+.timeline-entry:last-child{border-left-color:transparent;padding-bottom:0}
+.timeline-entry::before{content:"☆";position:absolute;left:-10px;top:-2px;width:19px;text-align:center;background:#fff;color:#c887b1;font-size:17px;line-height:1.4}
+.timeline-entry h3{margin:0 0 5px}.timeline-entry p{margin:5px 0 10px}
+.night .timeline-entry{border-left-color:#ad7a9e}
+.night .timeline-entry:last-child{border-left-color:transparent}
+.night .timeline-entry::before{background:#293547;color:#edb7da}
