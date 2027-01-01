@@ -52,3 +52,23 @@ html.night{background:#171e2e;color-scheme:dark}
 .night .timeline-entry{border-left-color:#ad7a9e}
 .night .timeline-entry:last-child{border-left-color:transparent}
 .night .timeline-entry::before{background:#293547;color:#edb7da}
+
+/* Drawing mode */
+.theme-toggle,.draw-toggle{display:inline-block;vertical-align:middle}
+.draw-toggle,.draw-settings,.draw-close{border:1px solid #e6d4e4;background:#fff8fc;color:#a66a94;cursor:pointer;font:16px Georgia,serif}
+.draw-toggle{margin:8px 0 1px;padding:1px 7px}
+.draw-toggle[hidden],.draw-canvas[hidden],.draw-panel[hidden],.draw-settings[hidden]{display:none}
+.draw-toggle:focus-visible,.draw-settings:focus-visible,.draw-close:focus-visible{outline:2px dotted #8c679b;outline-offset:3px}
+.draw-toggle.drawing{position:fixed;top:10px;right:10px;z-index:10003;margin:0;padding:5px 10px;box-shadow:0 2px 8px #0003}
+.draw-canvas{position:fixed;inset:0;z-index:10000;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.draw-settings{position:fixed;top:10px;right:55px;z-index:10003;padding:5px 9px;box-shadow:0 2px 8px #0003}
+.draw-panel{position:fixed;z-index:10002;width:230px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:10px;background:#fff;border:3px ridge #fff;outline:1px solid #cbdced;box-shadow:0 3px 12px #0003;color:#42445c;font:13px/1.5 "MS Gothic",SimSun,serif}
+.draw-panel-title{background:#eaf2fc;color:#6686b0;padding:3px 6px;margin-bottom:8px;font-family:Georgia,serif}
+.draw-close{float:right;line-height:1;border:0;background:transparent}
+.draw-panel label{display:flex;align-items:center;gap:7px;margin:7px 0}
+.draw-panel input[type=range]{min-width:0;flex:1}.draw-panel input[type=color]{margin-left:auto;width:50px;height:25px}
+.draw-panel output{min-width:32px;text-align:right}.draw-panel p{font-size:11px;margin:8px 0 0;color:#8c8ba0}
+.night .draw-panel{background:#293547;border-color:#77849a;outline-color:#596d88;color:#deddeb}
+.night .draw-panel-title{background:#354860;color:#d0e0f5}
+.night .draw-panel p{color:#c2bfd1}
+.night .draw-toggle,.night .draw-settings,.night .draw-close{background:#343348;border-color:#71566e;color:#efc5e0}
