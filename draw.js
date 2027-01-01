@@ -6,6 +6,7 @@
   var ctx = canvas.getContext('2d');
   if (!ctx || !window.PointerEvent) return;
   var mainCtx = ctx, layer = document.createElement('canvas'), layerCtx = layer.getContext('2d');
+  var base = document.createElement('canvas'), baseCtx = base.getContext('2d'), frame = 0;
   canvas.className = 'draw-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.hidden = true;
@@ -61,6 +62,8 @@
     canvas.height = Math.round(window.innerHeight * ratio);
     mainCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
     layer.width = canvas.width; layer.height = canvas.height;
+    base.width = canvas.width; base.height = canvas.height;
+    baseCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
     layerCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
     redraw();
   }
@@ -87,9 +90,12 @@
     var steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(1, stroke.size / 4)));
     for (var i = 1; i <= steps; i++) stamp(a.x + dx * i / steps, a.y + dy * i / steps, stroke);
   }
+  // Rebuild the cached completed drawing only when history or viewport changes.
   function redraw() {
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
     mainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     strokes.forEach(function (stroke) {
+      if (stroke === current) return;
       if (stroke.image) {
         mainCtx.drawImage(stroke.image, stroke.x - window.scrollX, stroke.y - window.scrollY, stroke.width, stroke.height);
         return;
@@ -106,6 +112,33 @@
       mainCtx.globalAlpha = 1;
       mainCtx.globalCompositeOperation = 'source-over';
     });
+    if (current) {
+      captureBase();
+      layerCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx = layerCtx;
+      stamp(current.points[0].x, current.points[0].y, current);
+      for (var i = 1; i < current.points.length; i++) segment(current.points[i - 1], current.points[i], current);
+      ctx = mainCtx;
+      present();
+    }
+  }
+  function captureBase() {
+    baseCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    baseCtx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, window.innerWidth, window.innerHeight);
+  }
+  function present() {
+    frame = 0;
+    if (!active || !current) return;
+    mainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    mainCtx.drawImage(base, 0, 0, canvas.width, canvas.height, 0, 0, window.innerWidth, window.innerHeight);
+    mainCtx.globalCompositeOperation = current.tool === 'eraser' ? 'destination-out' : 'source-over';
+    mainCtx.globalAlpha = current.alpha;
+    mainCtx.drawImage(layer, 0, 0, canvas.width, canvas.height, 0, 0, window.innerWidth, window.innerHeight);
+    mainCtx.globalAlpha = 1;
+    mainCtx.globalCompositeOperation = 'source-over';
+  }
+  function schedulePresent() {
+    if (!frame) frame = requestAnimationFrame(present);
   }
   function commit(action) {
     strokes.push(action);
@@ -174,6 +207,8 @@
   });
   function position(e) { return {x: e.clientX + window.scrollX, y: e.clientY + window.scrollY}; }
   function finish() {
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (current) present();
     current = null; last = null; pointerId = null;
   }
   button.addEventListener('click', function () {
@@ -209,22 +244,27 @@
     current = {tool: chosen, color: chosen === 'correction' ? '#ffffff' : color.value,
       size: Number(size.value), hardness: chosen === 'pencil' || chosen === 'correction' || chosen === 'eraser' ? 100 : Number(hardness.value),
       alpha: chosen === 'eraser' || chosen === 'correction' ? 1 : Number(opacity.value) / 100 * (chosen === 'highlighter' ? 0.3 : 1), points: [last]};
+    captureBase();
+    layerCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx = layerCtx; stamp(last.x, last.y, current); ctx = mainCtx;
     commit(current);
-    redraw();
+    schedulePresent();
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!current || e.pointerId !== pointerId) return;
     var target = position(e), factor = 1 - Number(smoothing.value) / 100;
     var point = {x: last.x + (target.x - last.x) * factor, y: last.y + (target.y - last.y) * factor};
     current.points.push(point);
+    ctx = layerCtx; segment(last, point, current); ctx = mainCtx;
     last = point;
-    redraw();
+    schedulePresent();
   });
   canvas.addEventListener('pointerup', function (e) {
     if (!current || e.pointerId !== pointerId) return;
     var point = position(e);
     current.points.push(point);
-    finish(); redraw();
+    ctx = layerCtx; segment(last, point, current); ctx = mainCtx;
+    finish();
   });
   canvas.addEventListener('pointercancel', finish);
   canvas.addEventListener('lostpointercapture', finish);
