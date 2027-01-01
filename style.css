@@ -77,3 +77,12 @@ html.night{background:#171e2e;color-scheme:dark}
 .draw-undo{border:1px solid #e6d4e4;background:#fff8fc;color:#a66a94;padding:3px 8px;cursor:pointer}
 .draw-undo:disabled{opacity:.5;cursor:default}
 .night .draw-undo{background:#343348;border-color:#71566e;color:#efc5e0}
+
+/* Drawing controls stay reachable while the page is transformed. */
+.draw-toolbar{position:fixed;left:10px;bottom:10px;z-index:10003;display:flex;gap:5px;align-items:center;padding:5px;background:#fffafd;border:1px solid #e6d4e4;box-shadow:0 2px 8px #0003}
+.draw-toolbar[hidden],.draw-toolbar button[hidden]{display:none}
+.draw-toolbar button,.draw-toolbar .draw-toggle.drawing,.draw-toolbar .draw-settings{position:static;display:inline-block;margin:0;padding:5px 9px;border:1px solid #e6d4e4;background:#fff8fc;color:#a66a94;font:16px Georgia,serif;box-shadow:none;cursor:pointer}
+.draw-toolbar button:disabled{opacity:.45;cursor:default}
+.draw-toolbar button:focus-visible{outline:2px dotted #8c679b;outline-offset:2px}
+.night .draw-toolbar,.night .draw-toolbar button{background:#343348;border-color:#71566e;color:#efc5e0}
+@media(max-width:600px){.draw-toolbar{left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}}

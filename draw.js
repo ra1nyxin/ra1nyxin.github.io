@@ -31,7 +31,22 @@
   settings.title = '画笔设置';
   settings.setAttribute('aria-label', '画笔设置');
   settings.hidden = true;
-  document.body.append(canvas, panel, settings);
+  var toolbar = document.createElement('div');
+  toolbar.className = 'draw-toolbar'; toolbar.hidden = true;
+  var quickUndo = document.createElement('button');
+  quickUndo.type = 'button'; quickUndo.textContent = '↶'; quickUndo.title = '撤销'; quickUndo.setAttribute('aria-label', '撤销');
+  var fullscreen = document.createElement('button');
+  fullscreen.type = 'button'; fullscreen.textContent = '⛶'; fullscreen.title = '全屏'; fullscreen.setAttribute('aria-label', '全屏');
+  var resetView = document.createElement('button');
+  resetView.type = 'button'; resetView.textContent = '⟲'; resetView.title = '重置画布视角'; resetView.setAttribute('aria-label', '重置画布视角');
+  var placeholder = document.createComment('draw toggle position');
+  button.parentNode.insertBefore(placeholder, button);
+  toolbar.append(settings, quickUndo, fullscreen, resetView);
+  document.body.append(canvas, panel, toolbar);
+  var site = document.querySelector('.site');
+  var originalTransform = site.style.transform, originalOrigin = site.style.transformOrigin;
+  var view = {scale: 1, angle: 0, x: 0, y: 0};
+  var touches = new Map(), gesture = null, gestureFrame = 0, touchDrawing = false, ownFullscreen = false;
   var active = false, current = null, pointerId = null, last = null, strokes = [], undoable = 0;
   var tool = panel.querySelector('[name=tool]');
   var opacity = panel.querySelector('[name=opacity]');
@@ -55,6 +70,26 @@
     panel.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
     panel.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)) + 'px';
   }
+  function applyView() {
+    var c = Math.cos(view.angle) * view.scale, n = Math.sin(view.angle) * view.scale;
+    var ox = site.offsetLeft - window.scrollX, oy = site.offsetTop - window.scrollY;
+    site.style.transformOrigin = '0 0';
+    site.style.transform = 'matrix(' + [c, n, -n, c, c*ox-n*oy+view.x-ox, n*ox+c*oy+view.y-oy].join(',') + ')';
+  }
+  function toScreen(x, y) {
+    var c = Math.cos(view.angle) * view.scale, n = Math.sin(view.angle) * view.scale;
+    x -= window.scrollX; y -= window.scrollY;
+    return {x: c*x-n*y+view.x, y: n*x+c*y+view.y};
+  }
+  function toDocument(x, y) {
+    x -= view.x; y -= view.y;
+    var c = Math.cos(view.angle)/view.scale, n = Math.sin(view.angle)/view.scale;
+    return {x: c*x+n*y+window.scrollX, y: -n*x+c*y+window.scrollY};
+  }
+  function resetTransform() {
+    view = {scale: 1, angle: 0, x: 0, y: 0};
+    applyView(); redraw();
+  }
   function resize() {
     if (!active) return;
     ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -65,13 +100,13 @@
     base.width = canvas.width; base.height = canvas.height;
     baseCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
     layerCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    redraw();
+    applyView(); redraw();
   }
   function rgba(hex, alpha) {
     return 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + alpha + ')';
   }
   function stamp(x, y, stroke) {
-    var radius = stroke.size / 2, sx = x - window.scrollX, sy = y - window.scrollY;
+    var pt = toScreen(x, y), radius = stroke.size * view.scale / 2, sx = pt.x, sy = pt.y;
     if (sx < -radius || sy < -radius || sx > window.innerWidth + radius || sy > window.innerHeight + radius) return;
     ctx.beginPath();
     ctx.arc(sx, sy, radius, 0, Math.PI * 2);
@@ -97,7 +132,14 @@
     strokes.forEach(function (stroke) {
       if (stroke === current) return;
       if (stroke.image) {
-        mainCtx.drawImage(stroke.image, stroke.x - window.scrollX, stroke.y - window.scrollY, stroke.width, stroke.height);
+        mainCtx.save();
+        mainCtx.translate(view.x, view.y); mainCtx.rotate(view.angle); mainCtx.scale(view.scale, view.scale);
+        mainCtx.translate(-window.scrollX, -window.scrollY);
+        mainCtx.translate(stroke.scrollX, stroke.scrollY);
+        mainCtx.rotate(-stroke.angle); mainCtx.scale(1 / stroke.scale, 1 / stroke.scale);
+        mainCtx.translate(-stroke.viewX, -stroke.viewY);
+        mainCtx.drawImage(stroke.image, stroke.x, stroke.y, stroke.width, stroke.height);
+        mainCtx.restore();
         return;
       }
       if (!stroke.points.length) return;
@@ -143,13 +185,13 @@
   function commit(action) {
     strokes.push(action);
     undoable = Math.min(50, undoable + 1);
-    undoButton.disabled = false;
+    undoButton.disabled = false; quickUndo.disabled = false;
   }
   function undo() {
     if (!active || current || !undoable) return;
     strokes.pop();
     undoable--;
-    undoButton.disabled = !undoable;
+    undoButton.disabled = !undoable; quickUndo.disabled = !undoable;
     status.textContent = '已撤销一步';
     redraw();
   }
@@ -196,16 +238,29 @@
       }
     });
     pc.putImageData(data, 0, 0);
-    commit({image:patch, x:window.scrollX + minX / ratio, y:window.scrollY + minY / ratio, width:patch.width / ratio, height:patch.height / ratio});
+    commit({image:patch, x:minX / ratio, y:minY / ratio, width:patch.width / ratio, height:patch.height / ratio, scrollX:window.scrollX, scrollY:window.scrollY, angle:view.angle, scale:view.scale, viewX:view.x, viewY:view.y});
     status.textContent = '填充完成'; redraw();
   }
   undoButton.addEventListener('click', undo);
+  quickUndo.addEventListener('click', undo);
+  resetView.addEventListener('click', resetTransform);
+  fullscreen.addEventListener('click', async function () {
+    try {
+      if (document.fullscreenElement) { await document.exitFullscreen(); ownFullscreen = false; }
+      else { await document.documentElement.requestFullscreen(); ownFullscreen = true; }
+    } catch (err) { status.textContent = '当前浏览器无法进入全屏'; showPanel(8, 8); }
+  });
+  document.addEventListener('fullscreenchange', function () {
+    fullscreen.textContent = document.fullscreenElement ? '⛶−' : '⛶';
+    fullscreen.setAttribute('aria-label', document.fullscreenElement ? '退出全屏' : '全屏');
+    if (!document.fullscreenElement) ownFullscreen = false;
+  });
   document.addEventListener('keydown', function (e) {
     if (!active || !e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.key.toLowerCase() !== 'z') return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     e.preventDefault(); undo();
   });
-  function position(e) { return {x: e.clientX + window.scrollX, y: e.clientY + window.scrollY}; }
+  function position(e) { return toDocument(e.clientX, e.clientY); }
   function finish() {
     if (frame) { cancelAnimationFrame(frame); frame = 0; }
     if (current) present();
@@ -214,8 +269,15 @@
   button.addEventListener('click', function () {
     if (active) {
       if (!window.confirm('退出画笔模式？本次涂鸦不会保存，并会被清除。')) return;
-      active = false; finish(); strokes = []; undoable = 0; undoButton.disabled = true; status.textContent = '';
-      panel.hidden = true; settings.hidden = true; canvas.hidden = true;
+      active = false; finish(); strokes = []; undoable = 0; undoButton.disabled = true; quickUndo.disabled = true; status.textContent = '';
+      touches.clear(); gesture = null; touchDrawing = false;
+      if (gestureFrame) { cancelAnimationFrame(gestureFrame); gestureFrame = 0; }
+      if (ownFullscreen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      ownFullscreen = false;
+      site.style.transform = originalTransform; site.style.transformOrigin = originalOrigin;
+      view = {scale:1, angle:0, x:0, y:0};
+      placeholder.parentNode.insertBefore(button, placeholder.nextSibling);
+      panel.hidden = true; toolbar.hidden = true; settings.hidden = true; canvas.hidden = true;
       ctx = mainCtx;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       button.classList.remove('drawing');
@@ -224,7 +286,8 @@
       button.title = '开启画笔';
     } else {
       active = true;
-      canvas.hidden = false; settings.hidden = false;
+      canvas.hidden = false; settings.hidden = false; toolbar.hidden = false;
+      toolbar.appendChild(button);
       button.classList.add('drawing');
       button.setAttribute('aria-pressed', 'true');
       button.setAttribute('aria-label', '退出画笔');
@@ -232,42 +295,87 @@
       resize();
     }
   });
+  function pair() {
+    var a = Array.from(touches.values());
+    var dx = a[1].x-a[0].x, dy = a[1].y-a[0].y;
+    return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, distance:Math.max(1,Math.hypot(dx,dy)), angle:Math.atan2(dy,dx)};
+  }
+  function beginGesture() {
+    if (current && touchDrawing) {
+      finish(); strokes.pop(); undoable = Math.max(0, undoable-1);
+      undoButton.disabled = quickUndo.disabled = !undoable; redraw();
+    }
+    pointerId = null; touchDrawing = false;
+    var p = pair();
+    gesture = {distance:p.distance, angle:p.angle, scale:view.scale, rotation:view.angle, anchor:toDocument(p.x,p.y)};
+  }
+  function updateGesture() {
+    var p = pair(), a = gesture.anchor;
+    view.scale = Math.max(0.3, Math.min(4, gesture.scale * p.distance / gesture.distance));
+    view.angle = gesture.rotation + p.angle - gesture.angle;
+    var c=Math.cos(view.angle)*view.scale, n=Math.sin(view.angle)*view.scale;
+    var dx=a.x-window.scrollX, dy=a.y-window.scrollY;
+    view.x=p.x-(c*dx-n*dy); view.y=p.y-(n*dx+c*dy);
+    applyView();
+    if (!gestureFrame) gestureFrame=requestAnimationFrame(function () { gestureFrame=0; if (active) redraw(); });
+  }
   canvas.addEventListener('pointerdown', function (e) {
-    if (!active || current || e.button !== 0) return;
-    panel.hidden = true;
-    e.preventDefault();
-    if (tool.value === 'bucket') { fillAt(e); return; }
-    pointerId = e.pointerId;
-    canvas.setPointerCapture(pointerId);
+    if (!active || e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      if (current && !touchDrawing) return;
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      canvas.setPointerCapture(e.pointerId);
+      if (touches.size === 2) { e.preventDefault(); beginGesture(); return; }
+      if (touches.size > 1 || gesture) return;
+    } else if (current || touches.size) return;
+    panel.hidden = true; e.preventDefault();
+    if (tool.value === 'bucket') {
+      if (e.pointerType === 'touch') { pointerId = e.pointerId; touchDrawing = true; }
+      else fillAt(e);
+      return;
+    }
+    pointerId = e.pointerId; canvas.setPointerCapture(pointerId);
+    touchDrawing = e.pointerType === 'touch';
     last = position(e);
     var chosen = tool.value;
     current = {tool: chosen, color: chosen === 'correction' ? '#ffffff' : color.value,
       size: Number(size.value), hardness: chosen === 'pencil' || chosen === 'correction' || chosen === 'eraser' ? 100 : Number(hardness.value),
       alpha: chosen === 'eraser' || chosen === 'correction' ? 1 : Number(opacity.value) / 100 * (chosen === 'highlighter' ? 0.3 : 1), points: [last]};
-    captureBase();
-    layerCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    captureBase(); layerCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     ctx = layerCtx; stamp(last.x, last.y, current); ctx = mainCtx;
-    commit(current);
-    schedulePresent();
+    commit(current); schedulePresent();
   });
   canvas.addEventListener('pointermove', function (e) {
+    if (touches.has(e.pointerId)) {
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if (gesture && touches.size >= 2) { e.preventDefault(); updateGesture(); return; }
+      if (gesture) return;
+    }
     if (!current || e.pointerId !== pointerId) return;
     var target = position(e), factor = 1 - Number(smoothing.value) / 100;
     var point = {x: last.x + (target.x - last.x) * factor, y: last.y + (target.y - last.y) * factor};
     current.points.push(point);
     ctx = layerCtx; segment(last, point, current); ctx = mainCtx;
-    last = point;
-    schedulePresent();
+    last = point; schedulePresent();
   });
-  canvas.addEventListener('pointerup', function (e) {
-    if (!current || e.pointerId !== pointerId) return;
-    var point = position(e);
-    current.points.push(point);
-    ctx = layerCtx; segment(last, point, current); ctx = mainCtx;
-    finish();
-  });
-  canvas.addEventListener('pointercancel', finish);
-  canvas.addEventListener('lostpointercapture', finish);
+  function pointerEnd(e, cancelled) {
+    if (touches.has(e.pointerId)) {
+      touches.delete(e.pointerId);
+      if (gesture) {
+        if (!touches.size) gesture = null;
+        return;
+      }
+    }
+    if (e.pointerId !== pointerId) return;
+    if (current && !cancelled) {
+      var point = position(e); current.points.push(point);
+      ctx = layerCtx; segment(last, point, current); ctx = mainCtx;
+    } else if (!current && touchDrawing && !cancelled && tool.value === 'bucket') fillAt(e);
+    finish(); touchDrawing = false;
+  }
+  canvas.addEventListener('pointerup', function(e) { pointerEnd(e, false); });
+  canvas.addEventListener('pointercancel', function(e) { pointerEnd(e, true); });
+  canvas.addEventListener('lostpointercapture', function(e) { pointerEnd(e, true); });
   canvas.addEventListener('contextmenu', function (e) {
     e.preventDefault(); finish(); showPanel(e.clientX, e.clientY);
   });
@@ -275,10 +383,11 @@
   settings.addEventListener('click', function () {
     if (!panel.hidden) { panel.hidden = true; return; }
     var rect = settings.getBoundingClientRect();
-    showPanel(rect.left, rect.bottom + 6);
+    panel.hidden = false;
+    showPanel(rect.left, rect.top - panel.getBoundingClientRect().height - 6);
   });
   window.addEventListener('resize', resize);
-  window.addEventListener('scroll', function () { if (active) redraw(); }, {passive: true});
-  undoButton.disabled = true;
+  window.addEventListener('scroll', function () { if (active) { applyView(); redraw(); } }, {passive: true});
+  undoButton.disabled = true; quickUndo.disabled = true;
   button.hidden = false;
 }());
