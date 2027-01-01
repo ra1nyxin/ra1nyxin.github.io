@@ -40,3 +40,5 @@ html.night{background:#171e2e;color-scheme:dark}
 .night .asm-table-wrap tr:nth-child(even){background:#303d50}
 .night .theme-toggle{background:#343348;border-color:#71566e;color:#efc5e0}
 .night .theme-toggle:hover{background:#473c55}
+
+.latest-update{font-size:12px;color:#8c8ba0}.night .latest-update{color:#c2bfd1}
